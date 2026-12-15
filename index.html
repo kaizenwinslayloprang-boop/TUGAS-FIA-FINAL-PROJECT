@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KosLunas – Prototype Manajemen Pembayaran Kos</title>
+<meta name="claude:search" content="Prototype website manajemen kos untuk pemilik kos kecil dan penghuninya. Pemilik melihat status pembayaran per kamar (lunas, menunggu konfirmasi, telat), mengirim pengingat WhatsApp, mengonfirmasi bukti transfer, dan melihat rekap bulanan serta asisten AI. Penghuni membuka tautan untuk mengunggah bukti bayar dan menerima kuitansi digital. Mirip aplikasi pembukuan kos atau rent tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap">
+<style>
+:root{--bg:#F2F4F3;--surface:#FFFFFF;--ink:#16252B;--muted:#5B6B72;--line:#DCE3E1;--brand:#0E6B6F;--brand-ink:#FFFFFF;--ok:#1B8A5A;--ok-bg:#DDF2E7;--wait:#8A5A00;--wait-bg:#FCEFC7;--late:#B3261E;--late-bg:#FADCD9;--idle-bg:#E8ECEB;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0F1A1E;--surface:#162429;--ink:#E6EEF0;--muted:#93A5AB;--line:#2A3B41;--brand:#4FC3C7;--brand-ink:#072C2E;--ok:#5FD39B;--ok-bg:#17382A;--wait:#F2C14E;--wait-bg:#3B2F0F;--late:#FF8A80;--late-bg:#3F1B19;--idle-bg:#1F2F34;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0F1A1E;--surface:#162429;--ink:#E6EEF0;--muted:#93A5AB;--line:#2A3B41;--brand:#4FC3C7;--brand-ink:#072C2E;--ok:#5FD39B;--ok-bg:#17382A;--wait:#F2C14E;--wait-bg:#3B2F0F;--late:#FF8A80;--late-bg:#3F1B19;--idle-bg:#1F2F34;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px clamp(14px,3vw,32px);background:var(--surface);border-bottom:1px solid var(--line)}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo small{display:block;font-weight:400;font-size:12px;color:var(--muted);letter-spacing:0}
+.tabs{display:flex;background:var(--idle-bg);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;padding:8px 16px;border-radius:8px;font-weight:600;color:var(--muted)}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+main{max-width:1180px;margin:0 auto;padding:clamp(14px,3vw,28px)}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.1;letter-spacing:-.03em;font-weight:800;margin:0 0 4px}
+h2{font-size:16px;margin:0 0 10px;font-weight:800}
+.sub{color:var(--muted);margin:0 0 20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:22px;font-weight:800;letter-spacing:-.02em}
+.stat span{color:var(--muted);font-size:13px}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:20px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.head h2{margin:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.tile{text-align:left;border:2px solid transparent;border-radius:6px 6px 10px 10px;padding:10px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between;border-top:6px solid currentColor;background:var(--idle-bg);color:var(--muted)}
+.tile .no{font-size:26px;font-weight:800;line-height:1;color:var(--ink)}
+.tile .nm{font-weight:600;color:var(--ink);font-size:14px}
+.tile .lb{font-size:12px;font-weight:600}
+.tile[aria-pressed="true"]{border-color:var(--ink)}
+.s-lunas{background:var(--ok-bg);color:var(--ok)}.s-menunggu{background:var(--wait-bg);color:var(--wait)}.s-telat{background:var(--late-bg);color:var(--late)}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--idle-bg);color:var(--muted)}
+.pill.s-lunas,.pill.s-menunggu,.pill.s-telat{}
+.btn{border:1px solid var(--line);background:var(--surface);padding:9px 14px;border-radius:9px;font-weight:600}
+.btn.pri{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:14px}
+dt{color:var(--muted)}dd{margin:0;font-weight:600;text-align:right}
+.wa{background:#DCF8C6;color:#11251A;border-radius:10px 10px 10px 2px;padding:10px 12px;font-size:13.5px;margin-top:12px;white-space:pre-line}
+.proof{margin-top:12px;border:1px dashed var(--line);border-radius:10px;padding:10px;font-size:14px}
+.rcpt{border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:12px;background:var(--bg)}
+.rcpt h3{margin:0 0 6px;font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--muted);font-weight:600;font-size:13px}
+td.r,th.r{text-align:right}
+.bar{height:10px;border-radius:99px;background:var(--idle-bg);overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--ok)}
+.chat{max-height:240px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.m{padding:8px 12px;border-radius:12px;max-width:88%;font-size:14px}
+.m.u{align-self:flex-end;background:var(--brand);color:var(--brand-ink)}
+.m.a{align-self:flex-start;background:var(--idle-bg)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:5px 12px;font-size:13px}
+.ask{display:flex;gap:8px}.ask input{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 12px;background:var(--surface)}
+.phone{max-width:420px;margin:0 auto}
+.phone .card{border-radius:18px}
+.big{font-size:30px;font-weight:800;letter-spacing:-.03em}
+.note{color:var(--muted);font-size:13px}
+.err{color:var(--late);font-size:13px;margin-top:8px;min-height:1em}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo">KosLunas<small>Kos PekSPekS, Jl. Tirtomoyo No. 6, Malang · prototype</small></div>
+  <div class="tabs" role="group" aria-label="Pilih tampilan">
+    <button data-act="view" data-v="owner" id="t-owner">Pemilik kos</button>
+    <button data-act="view" data-v="tenant" id="t-tenant">Penghuni</button>
+  </div>
+</header>
+<main id="app"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const TODAY=15, PERIOD="Desember 2026";
+const BANK="BCA 123 456 7890 a.n. Pak CenCen";
+const R=[
+ {no:1,name:"Anton",rent:850000,due:1,s:"paid",hist:0},
+ {no:2,name:"Reza",rent:850000,due:3,s:"paid",hist:1},
+ {no:3,name:"Degus",rent:900000,due:5,s:"waiting",proof:"transfer_sari.jpg",hist:1},
+ {no:4,name:"Reynold",rent:900000,due:5,s:"unpaid",hist:4},
+ {no:5,name:"Satria",rent:1000000,due:10,s:"paid",hist:0},
+ {no:6,name:"Jacqueline",rent:1200000,due:25,s:"paid",hist:0},
+ {no:7,name:"Celine",rent:1000000,due:12,s:"paid",hist:0,end:"31 Jan 2027"},
+ {no:8,vacant:true},
+ {no:9,name:"Lofey",rent:1100000,due:18,s:"unpaid",hist:1},
+ {no:10,name:"Barry",rent:1100000,due:20,s:"unpaid",hist:0,end:"28 Feb 2027"},
+ {no:11,name:"Julita",rent:1200000,rent:1000000,due:10,s:"unpaid",hist:3},
+ {no:12,name:"Clavis",rent:1200000,due:28,s:"unpaid",hist:2}
+];
+R.forEach(r=>{if(r.s==="paid")r.paidAt="Des 2026"});
+let view="owner", sel=4, tRoom=4, wa=null, receipt=null, chat=[{a:1,t:"Halo! Tanya saya soal kos Anda: siapa yang telat, berapa pemasukan bulan ini, atau kamar mana yang segera kosong."}];
+const rp=n=>"Rp"+n.toLocaleString("id-ID");
+const occ=()=>R.filter(r=>!r.vacant);
+const st=r=>r.vacant?"kosong":r.s==="paid"?"lunas":r.s==="waiting"?"menunggu":r.due<TODAY?"telat":"belum";
+const LB={lunas:"Lunas",menunggu:"Menunggu konfirmasi",telat:"Telat",belum:"Belum jatuh tempo",kosong:"Kosong"};
+const sc=s=>"s-"+s;
+const rno=r=>"KW/2026/12/"+String(r.no).padStart(3,"0");
+const days=r=>TODAY-r.due;
+const sum=a=>a.reduce((x,r)=>x+r.rent,0);
+const $=id=>document.getElementById(id);
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),2600)}
+function msg(r){
+  const s=st(r);
+  return s==="telat"
+   ? `Halo Kak ${r.name}, tagihan kos Kamar ${r.no} ${PERIOD} sebesar ${rp(r.rent)} sudah lewat ${days(r)} hari dari jatuh tempo (tgl ${r.due}). Mohon segera bayar dan unggah bukti transfer lewat tautan ini: koslunas.id/k/${r.no}. Terima kasih 🙏`
+   : `Halo Kak ${r.name}, pengingat: tagihan kos Kamar ${r.no} sebesar ${rp(r.rent)} jatuh tempo tanggal ${r.due} Desember. Unggah bukti transfer di koslunas.id/k/${r.no}. Terima kasih 🙏`;
+}
+function rcptHTML(r){
+  return `<div class="rcpt"><h3>Kuitansi ${rno(r)}</h3><dl><dt>Diterima dari</dt><dd>${r.name}</dd><dt>Kamar</dt><dd>${r.no}</dd><dt>Periode</dt><dd>${PERIOD}</dd><dt>Jumlah</dt><dd>${rp(r.rent)}</dd><dt>Status</dt><dd>Lunas, dikonfirmasi pemilik</dd></dl></div>`;
+}
+function owner(){
+  const o=occ(), paid=o.filter(r=>st(r)==="lunas"), late=o.filter(r=>st(r)==="telat"), wait=o.filter(r=>st(r)==="menunggu");
+  const got=sum(paid), tot=sum(o), pct=Math.round(got/tot*100);
+  const r=R.find(x=>x.no===sel), s=st(r);
+  let det;
+  if(r.vacant) det=`<h2>Kamar ${r.no}</h2><p class="note">Kamar ini kosong. Tidak ada tagihan.</p>`;
+  else{
+    det=`<h2>Kamar ${r.no} · ${r.name}</h2><p style="margin:0 0 12px"><span class="pill ${sc(s)}">${LB[s]}${s==="telat"?", "+days(r)+" hari":""}</span></p>
+    <dl><dt>Sewa bulanan</dt><dd>${rp(r.rent)}</dd><dt>Jatuh tempo</dt><dd>Tiap tgl ${r.due}</dd><dt>Telat dalam 6 bulan</dt><dd>${r.hist} kali</dd>${r.end?`<dt>Kontrak berakhir</dt><dd>${r.end}</dd>`:""}</dl>`;
+    if(s==="menunggu") det+=`<div class="proof">Bukti transfer: <b>${r.proof}</b><div class="note">Cocokkan dengan mutasi rekening, lalu konfirmasi.</div></div><div class="row"><button class="btn pri" data-act="confirm">Konfirmasi lunas</button><button class="btn" data-act="reject">Tolak bukti</button></div>`;
+    if(s==="telat"||s==="belum") det+=`<div class="row"><button class="btn pri" data-act="remind">Kirim pengingat WhatsApp</button></div>`;
+    if(wa===r.no&&(s==="telat"||s==="belum")) det+=`<div class="wa">${msg(r)}</div>`;
+    if(s==="lunas") det+=`<div class="row"><button class="btn" data-act="rcpt">Lihat kuitansi</button></div>`+(receipt===r.no?rcptHTML(r):"");
+  }
+  const rows=late.map(x=>`<tr><td>Kamar ${x.no} · ${x.name}</td><td class="r">${days(x)} hari</td><td class="r">${rp(x.rent)}</td></tr>`).join("");
+  const soon=o.filter(x=>x.end).map(x=>`Kamar ${x.no} (${x.name}) berakhir ${x.end}`).join("; ");
+  return `<h1>Pembayaran ${PERIOD}</h1><p class="sub">Per ${TODAY} Desember. Semua kamar dalam satu layar.</p>
+  <div class="stats"><div class="stat"><b>${rp(got)}</b><span>terkumpul dari ${rp(tot)}</span></div><div class="stat"><b>${rp(sum(late))}</b><span>tunggakan, ${late.length} kamar</span></div><div class="stat"><b>${wait.length}</b><span>bukti menunggu konfirmasi</span></div><div class="stat"><b>${R.length-o.length}</b><span>kamar kosong</span></div></div>
+  <div class="layout"><div>
+   <section class="card"><div class="head"><h2>Status kamar</h2><button class="btn" data-act="remindAll" ${late.length?"":"disabled"}>Ingatkan semua yang telat (${late.length})</button></div>
+   <div class="grid">${R.map(x=>{const t=st(x);return `<button class="tile ${sc(t)}" data-act="sel" data-n="${x.no}" aria-pressed="${x.no===sel}"><span class="no">${x.no}</span><span><span class="nm">${x.vacant?"Kosong":x.name}</span><br><span class="lb">${LB[t]}</span></span></button>`}).join("")}</div></section>
+   <section class="card"><h2>Rekap bulan ini</h2><div class="bar" role="img" aria-label="${pct}% terkumpul"><i style="width:${pct}%"></i></div><p class="note" style="margin:0 0 12px">${pct}% sewa sudah terkumpul</p>
+   ${late.length?`<table><tr><th>Tunggakan</th><th class="r">Telat</th><th class="r">Jumlah</th></tr>${rows}</table>`:`<p class="note">Tidak ada tunggakan.</p>`}
+   <p class="note" style="margin-top:12px"><b>Segera kosong:</b> ${soon||"belum ada"}</p></section>
+  </div><aside><section class="card">${det}</section>
+   <section class="card"><h2>Asisten AI kos</h2><div class="chips">${["Siapa yang telat?","Pemasukan bulan ini","Kamar segera kosong","Siapa sering telat?"].map(q=>`<button data-act="ask" data-q="${q}">${q}</button>`).join("")}</div>
+   <div class="chat" id="chat">${chat.map(m=>`<div class="m ${m.a?"a":"u"}">${m.t}</div>`).join("")}</div>
+   <div class="ask"><input id="q" aria-label="Pertanyaan untuk asisten" placeholder="Tanya soal kos Anda"><button class="btn pri" data-act="ask">Kirim</button></div>
+   <p class="note" style="margin:8px 0 0">Prototype: jawaban dihitung dari data di layar ini.</p></section></aside></div>`;
+}
+function tenant(){
+  const r=R.find(x=>x.no===tRoom), s=st(r);
+  let body;
+  if(s==="lunas") body=`<p class="note" style="margin:0 0 8px">Pembayaran Anda sudah dikonfirmasi.</p><span class="pill s-lunas">Lunas</span>${rcptHTML(r)}`;
+  else if(s==="menunggu") body=`<span class="pill s-menunggu">Menunggu konfirmasi pemilik</span><div class="proof">Bukti terkirim: <b>${r.proof}</b><div class="note">Kuitansi muncul di sini setelah pemilik mengonfirmasi.</div></div>`;
+  else body=`<span class="pill ${sc(s)}">${s==="telat"?"Telat "+days(r)+" hari":"Jatuh tempo tgl "+r.due}</span>
+   <div class="proof">Transfer ke<br><b>${BANK}</b></div>
+   <p style="margin:14px 0 6px;font-weight:600">Unggah bukti transfer</p><input type="file" id="file" accept="image/*,.pdf" aria-label="Pilih bukti transfer">
+   <div class="err" id="err"></div><div class="row"><button class="btn pri" data-act="upload">Kirim bukti bayar</button></div>`;
+  return `<div class="phone"><p class="note" style="text-align:center">Tampilan penghuni, dibuka dari tautan WhatsApp. Tanpa instal aplikasi.</p>
+  <label class="note" for="tr">Simulasi penghuni:</label> <select id="tr" data-act="tr" style="border:1px solid var(--line);border-radius:8px;padding:6px;background:var(--surface);margin-bottom:12px">${occ().map(x=>`<option value="${x.no}" ${x.no===tRoom?"selected":""}>Kamar ${x.no} · ${x.name}</option>`).join("")}</select>
+  <section class="card"><p class="note" style="margin:0">Halo, ${r.name} · Kamar ${r.no}</p><p class="note" style="margin:0 0 4px">Tagihan ${PERIOD}</p><div class="big">${rp(r.rent)}</div><div style="margin-top:14px">${body}</div></section></div>`;
+}
+function ai(q){
+  q=q.toLowerCase();const o=occ(),late=o.filter(r=>st(r)==="telat"),wait=o.filter(r=>st(r)==="menunggu");
+  if(/sering/.test(q)){const f=[...o].sort((a,b)=>b.hist-a.hist).slice(0,3).filter(r=>r.hist>1);return f.length?"Paling sering telat dalam 6 bulan: "+f.map(r=>`${r.name} (Kamar ${r.no}, ${r.hist} kali)`).join(", ")+". Pertimbangkan pengingat lebih awal untuk mereka.":"Belum ada penghuni yang sering telat."}
+  if(/telat|tunggak|belum bayar/.test(q))return late.length?`Ada ${late.length} kamar telat: `+late.map(r=>`${r.name} (Kamar ${r.no}, ${days(r)} hari)`).join(", ")+`. Total tunggakan ${rp(sum(late))}. Gunakan tombol “Ingatkan semua yang telat”.`:"Tidak ada kamar yang telat saat ini.";
+  if(/masuk|pendapatan|terkumpul|rekap/.test(q)){const p=o.filter(r=>st(r)==="lunas");return `Terkumpul ${rp(sum(p))} dari ${rp(sum(o))} (${Math.round(sum(p)/sum(o)*100)}%). ${wait.length} bukti menunggu konfirmasi senilai ${rp(sum(wait))}.`}
+  if(/kosong|pindah|kontrak|habis/.test(q)){const e=o.filter(r=>r.end);return `Kamar ${R.filter(r=>r.vacant).map(r=>r.no).join(", ")} sedang kosong. Segera kosong: `+(e.length?e.map(r=>`Kamar ${r.no} (${r.end})`).join(", "):"belum ada")+"."}
+  if(/konfirmasi|menunggu|bukti/.test(q))return wait.length?`Menunggu konfirmasi: `+wait.map(r=>`${r.name} (Kamar ${r.no})`).join(", ")+". Klik kamarnya untuk memeriksa bukti.":"Semua bukti bayar sudah dikonfirmasi.";
+  return "Saya bisa menjawab soal penunggak, pemasukan, bukti yang menunggu konfirmasi, dan kamar yang segera kosong.";
+}
+function render(){
+  $("t-owner").setAttribute("aria-pressed",view==="owner");$("t-tenant").setAttribute("aria-pressed",view==="tenant");
+  $("app").innerHTML=view==="owner"?owner():tenant();
+  const c=$("chat");if(c)c.scrollTop=c.scrollHeight;
+}
+function ask(q){if(!q.trim())return;chat.push({t:q.replace(/</g,"&lt;")},{a:1,t:ai(q)});render();const i=$("q");if(i)i.focus()}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b||b.tagName==="SELECT")return;
+  const a=b.dataset.act, r=R.find(x=>x.no===(view==="owner"?sel:tRoom));
+  if(a==="view"){view=b.dataset.v}
+  else if(a==="sel"){sel=+b.dataset.n;wa=null;receipt=null}
+  else if(a==="remind"){wa=r.no;toast("Pengingat WhatsApp terkirim ke "+r.name)}
+  else if(a==="remindAll"){const n=occ().filter(x=>st(x)==="telat").length;toast("Pengingat terkirim ke "+n+" penghuni yang telat")}
+  else if(a==="confirm"){r.s="paid";r.paidAt="15 Des 2026";receipt=r.no;toast("Pembayaran dikonfirmasi. Kuitansi dibuat untuk "+r.name)}
+  else if(a==="reject"){r.s="unpaid";delete r.proof;toast("Bukti ditolak. Penghuni diminta mengunggah ulang")}
+  else if(a==="rcpt"){receipt=receipt===r.no?null:r.no}
+  else if(a==="upload"){const f=$("file").files[0];if(!f){$("err").textContent="Pilih file bukti transfer dulu.";return}r.s="waiting";r.proof=f.name;toast("Bukti terkirim. Pemilik akan mengonfirmasi")}
+  else if(a==="ask"){const q=b.dataset.q||$("q").value;ask(q);return}
+  render();
+});
+document.addEventListener("change",e=>{if(e.target.id==="tr"){tRoom=+e.target.value;render()}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="q")ask(e.target.value)});
+render();
+</script>
+</body>
+</html>
